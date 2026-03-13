@@ -1,0 +1,27 @@
+trigger: none
+
+pool: Todo_infra_pool
+
+name: Infra new pipeline
+
+
+jobs:
+  - job: 
+    displayName: Terraform init
+    steps:
+      - task: TerraformTask@5
+        inputs:
+          provider: 'azurerm'
+          command: 'init'
+          workingDirectory: '$(System.DefaultWorkingDirectory)/environment/dev'
+          backendServiceArm: 'newpipeline'
+          backendAzureRmStorageAccountName: 'teststoragepipelinean'
+          backendAzureRmContainerName: 'akscontainer'
+          backendAzureRmKey: 'terraform.tfstate'
+
+      - task: TerraformTask@5
+        inputs:
+          provider: 'azurerm'
+          command: 'plan'
+          workingDirectory: '$(System.DefaultWorkingDirectory)/environment/dev'
+          environmentServiceNameAzureRM: 'newpipeline'

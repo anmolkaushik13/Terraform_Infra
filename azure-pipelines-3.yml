@@ -1,0 +1,62 @@
+trigger: none 
+
+pool: testpool
+
+stages:
+  - stage: Buildstage
+    jobs:
+      - job: job1
+        steps:
+          - task: NodeTool@0
+            inputs:
+              versionSpec: '16.x'
+
+          - task: Npm@1
+            inputs:
+              command: 'install'
+              workingDir: '$(System.DefaultWorkingDirectory)'
+
+          - task: Npm@1
+            inputs:
+              command: 'custom'
+              customCommand: 'run build'
+              workingDir: '$(System.DefaultWorkingDirectory)'
+
+
+          - task: PublishBuildArtifacts@1
+            inputs:
+              PathtoPublish: '$(System.DefaultWorkingDirectory)/build'
+              ArtifactName: 'reactartifact'
+              publishLocation: 'Container'
+              
+
+  - stage: Deploystage
+    displayName: Deploy Stage
+    jobs:
+      - job: job2
+        displayName: Deploy job
+        steps:
+          - task: DownloadBuildArtifacts@1
+            inputs:
+              buildType: 'current'
+              downloadType: 'single'
+              artifactName: 'reactartifact'
+              downloadPath: '$(System.ArtifactsDirectory)'
+
+          - task: CopyFilesOverSSH@0
+            inputs:
+              sshEndpoint: 'app-connection'
+              sourceFolder: '$(System.ArtifactsDirectory)/reactartifact'
+              contents: '**'
+              targetFolder: '/tmp/reactapp'
+              readyTimeout: '20000'
+
+          - task: SSH@0
+            inputs:
+              sshEndpoint: 'app-connection'
+              runOptions: 'inline'
+              inline: |
+                sudo mkdir -p /var/www/html
+                sudo rm -rf /var/www/html/*
+                sudo cp -r /tmp/reactapp/* /var/www/html/
+              readyTimeout: '20000'

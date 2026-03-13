@@ -1,0 +1,31 @@
+trigger: none
+
+pool: Todo_infra_pool
+
+name: New pipeline
+
+jobs:
+  - job: 
+    displayName: terraform init
+    steps:
+      - task: TerraformTask@5
+        inputs:
+          provider: 'azurerm'
+          command: 'init'
+          workingDirectory: '$(System.DefaultWorkingDirectory)/environment/dev'
+          backendAzureRmUseEntraIdForAuthentication: false
+          backendServiceArm: 'newpipeline'
+          backendAzureRmOverrideSubscriptionID: '06f4c176-e41e-424a-bfc2-cb4b3a4e5fe5'
+          backendAzureRmResourceGroupName: 'test-rg'
+          backendAzureRmStorageAccountName: 'teststoragepipelinean'
+          backendAzureRmContainerName: 'akscontainer'
+          backendAzureRmKey: 'terraform.tfstate'
+
+      - task: TerraformTask@5
+        inputs:
+          provider: 'azurerm'
+          command: 'plan'
+          workingDirectory: '$(System.DefaultWorkingDirectory)/environment/dev'
+          environmentServiceNameAzureRM: 'newpipeline'
+
+      
